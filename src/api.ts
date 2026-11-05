@@ -291,8 +291,13 @@ export type BuybackAdminOverview = {
   enabled: boolean
   availableSpace: string
   availableUsdt: string
+  pendingBurnSpace: string
+  pendingFeeUsdt: string
+  totalBurnedSpace: string
   dailySellSpace: string
   dailyMakerBuySpace: string
+  dailyGlobalSellLimit: string
+  globalRemainingSellSpace: string
   businessDate: string
   updatedAt: number
   sellPrice: string
@@ -300,10 +305,6 @@ export type BuybackAdminOverview = {
   sellFeeBp: string
   makerFeeSubsidyEnabled: boolean
   makerFeeSubsidyBp: string
-  receiverAddress: string
-  receiverAccountId: number | null
-  receiverSpaceBalance: string
-  receiverUsdtBalance: string
   tradeCount: number
   pendingSignatureCount: number
 }
@@ -319,6 +320,8 @@ export type BuybackTradeItem = {
   feeAmount: string
   subsidyAmount: string
   receiverAmount: string
+  burnAmount: string
+  poolSpaceAmount: string
   settledUsdtAmount: string
   createdAt: number
 }
@@ -342,6 +345,8 @@ export type BuybackTradeResponse = {
   page: number
   pageSize: number
 }
+
+export type BuybackPoolTransferType = 'burn_space' | 'fee_usdt'
 
 export type BuybackSignatureResponse = {
   list: BuybackSignatureItem[]
@@ -1009,6 +1014,17 @@ export async function addBuybackPoolUsdt(token: string, amount: string) {
     token,
     method: 'POST',
     body: { amount },
+  })
+}
+
+export async function transferBuybackPoolAsset(
+  token: string,
+  payload: { type: BuybackPoolTransferType; toAddress: string; amount: string },
+) {
+  return apiRequest(`${ADMIN_API_PREFIX}/buyback/pool-transfer`, {
+    token,
+    method: 'POST',
+    body: payload,
   })
 }
 
