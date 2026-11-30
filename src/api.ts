@@ -1039,6 +1039,17 @@ export async function transferBuybackPoolAsset(
   })
 }
 
+export async function transferBuybackPoolToAccount(
+  token: string,
+  payload: { toAddress: string; token: 'SPACE' | 'USDT'; amount: string },
+) {
+  return apiRequest(`${ADMIN_API_PREFIX}/buyback/pool-to-account`, {
+    token,
+    method: 'POST',
+    body: payload,
+  })
+}
+
 export async function getMaintenance(token: string) {
   return apiRequest<MaintenanceState>(`${ADMIN_API_PREFIX}/maintenance`, { token })
 }

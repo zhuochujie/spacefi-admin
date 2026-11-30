@@ -9,6 +9,7 @@ import {
   getBuybackSignatures,
   getBuybackTrades,
   transferBuybackPoolAsset,
+  transferBuybackPoolToAccount,
   type BuybackPoolTransferType,
 } from '../api'
 import { LoadingOverlay } from '../components/common/LoadingOverlay'
@@ -29,6 +30,11 @@ export default function BuybackPage() {
   const [transferAmount, setTransferAmount] = useState('')
   const [transferError, setTransferError] = useState('')
   const [transferSuccess, setTransferSuccess] = useState('')
+  const [poolToAccountToken, setPoolToAccountToken] = useState<'SPACE' | 'USDT'>('USDT')
+  const [poolToAccountAddress, setPoolToAccountAddress] = useState('')
+  const [poolToAccountAmount, setPoolToAccountAmount] = useState('')
+  const [poolToAccountError, setPoolToAccountError] = useState('')
+  const [poolToAccountSuccess, setPoolToAccountSuccess] = useState('')
   const [localError, setLocalError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
   const [toastMessage, setToastMessage] = useState('')
@@ -66,6 +72,17 @@ export default function BuybackPage() {
       setTransferAddress('')
       setTransferAmount('')
       setTransferSuccess('回购池计数划转成功。')
+      await overviewQuery.refetch()
+    },
+  })
+
+  const poolToAccountMutation = useMutation({
+    mutationFn: (payload: { toAddress: string; token: 'SPACE' | 'USDT'; amount: string }) =>
+      transferBuybackPoolToAccount(token, payload),
+    onSuccess: async () => {
+      setPoolToAccountAddress('')
+      setPoolToAccountAmount('')
+      setPoolToAccountSuccess('回购池转账成功。')
       await overviewQuery.refetch()
     },
   })
@@ -110,6 +127,25 @@ export default function BuybackPage() {
       poolTransferMutation.mutate({ type: transferType, toAddress, amount: amount.toString() })
     } catch {
       setTransferError('请输入有效的接收地址和划转数量。')
+    }
+  }
+
+  function submitPoolToAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setPoolToAccountError('')
+    setPoolToAccountSuccess('')
+    try {
+      const toAddress = poolToAccountAddress.trim().toLowerCase()
+      if (!/^0x[a-f0-9]{40}$/.test(toAddress)) throw new Error()
+      const amount = parseUnits(poolToAccountAmount.trim(), 18)
+      if (amount <= 0n) throw new Error()
+      poolToAccountMutation.mutate({
+        toAddress,
+        token: poolToAccountToken,
+        amount: amount.toString(),
+      })
+    } catch {
+      setPoolToAccountError('请输入有效的接收地址和转账数量。')
     }
   }
 
@@ -201,6 +237,29 @@ export default function BuybackPage() {
           {transferError && <p className="status error">{transferError}</p>}
           {poolTransferMutation.error && <p className="status error">{poolTransferMutation.error.message}</p>}
           {transferSuccess && <p className="status success">{transferSuccess}</p>}
+        </div>
+
+        <div className="panel">
+          <div className="panel-head"><h2>回购池转账到用户</h2><span>转入用户普通余额</span></div>
+          <p className="status warning">从回购池可用余额扣除，增加目标用户普通余额；不会修改待销毁、1/6 计数或每日成交量。</p>
+          <form className="field buyback-fund-form" onSubmit={submitPoolToAccount}>
+            <label htmlFor="buyback-pool-to-account-token">转账币种</label>
+            <select id="buyback-pool-to-account-token" value={poolToAccountToken} onChange={(event) => { setPoolToAccountToken(event.target.value as 'SPACE' | 'USDT'); setPoolToAccountAmount('') }}>
+              <option value="USDT">USDT</option>
+              <option value="SPACE">SPACE</option>
+            </select>
+            <label htmlFor="buyback-pool-to-account-address">目标用户地址</label>
+            <input id="buyback-pool-to-account-address" value={poolToAccountAddress} placeholder="0x..." onChange={(event) => setPoolToAccountAddress(event.target.value)} />
+            <label htmlFor="buyback-pool-to-account-amount">转账数量</label>
+            <div className="input-with-action">
+              <input id="buyback-pool-to-account-amount" value={poolToAccountAmount} inputMode="decimal" onChange={(event) => setPoolToAccountAmount(event.target.value)} />
+              <button type="button" className="secondary" onClick={() => setPoolToAccountAmount(formatUnits(BigInt(poolToAccountToken === 'SPACE' ? overview?.availableSpace ?? '0' : overview?.availableUsdt ?? '0'), 18))}>最大</button>
+              <button type="submit" className="primary" disabled={poolToAccountMutation.isPending}>{poolToAccountMutation.isPending ? '转账中...' : '确认转账'}</button>
+            </div>
+          </form>
+          {poolToAccountError && <p className="status error">{poolToAccountError}</p>}
+          {poolToAccountMutation.error && <p className="status error">{poolToAccountMutation.error.message}</p>}
+          {poolToAccountSuccess && <p className="status success">{poolToAccountSuccess}</p>}
         </div>
       </section>
 
