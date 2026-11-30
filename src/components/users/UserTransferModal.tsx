@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { formatUnits, parseUnits } from 'viem'
 import type { UserRecord, UserTransferResult } from '../../api'
 import { formatAmount, shortAddress } from '../../lib/format'
 
 type TransferToken = 'SPACE' | 'USDT'
+type TransferDestination = 'account' | 'buyback_pool'
 
 type UserTransferModalProps = {
   open: boolean
@@ -12,7 +13,7 @@ type UserTransferModalProps = {
   error?: string
   result?: UserTransferResult | null
   onClose: () => void
-  onSubmit: (payload: { toAddress: string; token: TransferToken; amount: string }) => void
+  onSubmit: (payload: { destination: TransferDestination; toAddress?: string; token: TransferToken; amount: string }) => void
 }
 
 const addressPattern = /^0x[a-fA-F0-9]{40}$/
@@ -27,44 +28,24 @@ export function UserTransferModal({
   onSubmit,
 }: UserTransferModalProps) {
   const [token, setToken] = useState<TransferToken>('USDT')
+  const [destination, setDestination] = useState<TransferDestination>('account')
   const [toAddress, setToAddress] = useState('')
   const [amount, setAmount] = useState('')
   const [localError, setLocalError] = useState('')
-  const [displayUser, setDisplayUser] = useState<UserRecord | null>(null)
-  const [appliedResultKey, setAppliedResultKey] = useState('')
-
-  useEffect(() => {
-    if (!open) return
-    setDisplayUser(user)
-    setAppliedResultKey('')
-  }, [open, user])
-
-  useEffect(() => {
-    if (!result || !displayUser || result.from.id !== displayUser.id) return
-    const resultKey = `${result.from.id}:${result.from.balance}:${result.from.usdtBalance}:${result.to.id}:${result.to.balance}:${result.to.usdtBalance}`
-    if (resultKey === appliedResultKey) return
-
-    setDisplayUser((current) => {
-      if (!current) return current
-
-      return {
-        ...current,
-        balance: result.from.balance,
-        usdtBalance: result.from.usdtBalance,
-      }
-    })
-    setToAddress('')
-    setAmount('')
-    setLocalError('')
-    setAppliedResultKey(resultKey)
-  }, [appliedResultKey, displayUser, result])
-
-  if (!open || !displayUser) return null
-  const currentUser = displayUser
+  if (!open || !user) return null
+  const currentUser =
+    result?.from.id === user.id
+      ? {
+          ...user,
+          balance: result.from.balance,
+          usdtBalance: result.from.usdtBalance,
+        }
+      : user
 
   function handleClose() {
     if (busy) return
     setToken('USDT')
+    setDestination('account')
     setToAddress('')
     setAmount('')
     setLocalError('')
@@ -76,12 +57,12 @@ export function UserTransferModal({
     setLocalError('')
 
     const normalizedToAddress = toAddress.trim().toLowerCase()
-    if (!addressPattern.test(normalizedToAddress)) {
+    if (destination === 'account' && !addressPattern.test(normalizedToAddress)) {
       setLocalError('请输入有效的目标地址。')
       return
     }
 
-    if (normalizedToAddress === currentUser.address.toLowerCase()) {
+    if (destination === 'account' && normalizedToAddress === currentUser.address.toLowerCase()) {
       setLocalError('不能转账给自己。')
       return
     }
@@ -100,7 +81,8 @@ export function UserTransferModal({
     }
 
     onSubmit({
-      toAddress: normalizedToAddress,
+      destination,
+      ...(destination === 'account' ? { toAddress: normalizedToAddress } : {}),
       token,
       amount: amountWei.toString(),
     })
@@ -130,6 +112,21 @@ export function UserTransferModal({
         <form className="detail-section edit-level-form" onSubmit={handleSubmit}>
           <div className="detail-filters level-grid">
             <div className="field compact field-editable">
+              <label htmlFor="user-transfer-destination">转账目标</label>
+              <select
+                id="user-transfer-destination"
+                value={destination}
+                onChange={(event) => {
+                  setDestination(event.target.value as TransferDestination)
+                  setToAddress('')
+                }}
+                disabled={busy}
+              >
+                <option value="account">用户地址</option>
+                <option value="buyback_pool">回购池</option>
+              </select>
+            </div>
+            <div className="field compact field-editable">
               <label htmlFor="user-transfer-token">转账币种</label>
               <select
                 id="user-transfer-token"
@@ -145,7 +142,7 @@ export function UserTransferModal({
               <label>当前{token}余额</label>
               <strong>{formatAmount(currentBalance, { display: true })} {token}</strong>
             </div>
-            <div className="field compact field-editable">
+            {destination === 'account' && <div className="field compact field-editable">
               <label htmlFor="user-transfer-address">目标地址</label>
               <input
                 id="user-transfer-address"
@@ -154,7 +151,7 @@ export function UserTransferModal({
                 placeholder="请输入目标用户地址"
                 disabled={busy}
               />
-            </div>
+            </div>}
             <div className="field compact field-editable">
               <label htmlFor="user-transfer-amount">转账数量（{token}）</label>
               <div className="input-with-action">
@@ -179,12 +176,14 @@ export function UserTransferModal({
           </div>
 
           <p className="status warning">
-            这是后台平台内转账，只修改系统余额，不会发起链上交易。
+            {destination === 'account'
+              ? '这是后台平台内转账，只修改系统余额，不会发起链上交易。'
+              : `将用户普通${token}余额划入回购池可用${token}余额，不会发起链上交易。`}
           </p>
 
           {result && (
             <p className="status success">
-              转账成功：{shortAddress(result.from.address)} → {shortAddress(result.to.address)}
+              转账成功：{shortAddress(result.from.address)} → {result.destination === 'account' ? shortAddress(result.to.address) : '回购池'}
             </p>
           )}
 
@@ -192,7 +191,7 @@ export function UserTransferModal({
             <button type="button" className="secondary" onClick={handleClose} disabled={busy}>
               取消
             </button>
-            <button type="submit" className="primary" disabled={busy || !amount.trim() || !toAddress.trim()}>
+            <button type="submit" className="primary" disabled={busy || !amount.trim() || (destination === 'account' && !toAddress.trim())}>
               {busy ? '提交中...' : '确认转账'}
             </button>
           </div>

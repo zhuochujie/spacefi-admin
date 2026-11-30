@@ -197,15 +197,17 @@ export function UsersPage() {
   const transferMutation = useMutation({
     mutationFn: async ({
       accountId,
+      destination,
       toAddress,
       transferToken,
       amount,
     }: {
       accountId: number
-      toAddress: string
+      destination: 'account' | 'buyback_pool'
+      toAddress?: string
       transferToken: 'SPACE' | 'USDT'
       amount: string
-    }) => transferUserBalance(token, accountId, { toAddress, token: transferToken, amount }),
+    }) => transferUserBalance(token, accountId, { destination, toAddress, token: transferToken, amount }),
     onSuccess: async (_data, variables) => {
       const refetches: Promise<unknown>[] = [usersQuery.refetch()]
       if (
@@ -217,6 +219,7 @@ export function UsersPage() {
       }
 
       await Promise.all(refetches)
+      setTransferUser(null)
     },
   })
 
@@ -476,11 +479,12 @@ export function UsersPage() {
           setTransferUser(null)
           transferMutation.reset()
         }}
-        onSubmit={({ toAddress, token: transferToken, amount }) => {
+        onSubmit={({ destination, toAddress, token: transferToken, amount }) => {
           if (!transferUser) return
 
           transferMutation.mutate({
             accountId: transferUser.id,
+            destination,
             toAddress,
             transferToken,
             amount,

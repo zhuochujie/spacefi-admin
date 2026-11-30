@@ -58,14 +58,25 @@ export type SystemRewardPayload = {
 }
 
 export type UserTransferPayload = {
-  toAddress: string
+  destination?: 'account' | 'buyback_pool'
+  toAddress?: string
   token: 'SPACE' | 'USDT'
   amount: string
 }
 
+type UserTransferAccount = Pick<UserRecord, 'id' | 'address' | 'balance' | 'usdtBalance'>
+
 export type UserTransferResult = {
-  from: Pick<UserRecord, 'id' | 'address' | 'balance' | 'usdtBalance'>
-  to: Pick<UserRecord, 'id' | 'address' | 'balance' | 'usdtBalance'>
+  destination: 'account'
+  from: UserTransferAccount
+  to: UserTransferAccount
+} | {
+  destination: 'buyback_pool'
+  from: UserTransferAccount
+  pool: {
+    availableSpace: string
+    availableUsdt: string
+  }
 }
 
 export type DeleteUserResult = {
