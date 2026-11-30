@@ -29,14 +29,26 @@ export function ConfigModal({
     return `${days.toFixed(2).replace(/\.?0+$/, '')}天`
   }
 
+  function formatShanghaiDateTimeInput(nextValue: string) {
+    const timestamp = Number(nextValue)
+    if (!Number.isSafeInteger(timestamp) || timestamp < 0) return ''
+    return new Date((timestamp + 8 * 60 * 60) * 1000)
+      .toISOString()
+      .slice(0, 16)
+  }
+
   const isWeiConfig = config.key.endsWith('WEI')
   const isBpConfig = config.key.endsWith('BP')
   const isSecondsConfig = config.key.endsWith('SECONDS')
+  const isTimestampConfig = config.key === 'BUYBACK_PUBLIC_MAKER_TRADES_START_AT'
   const isBooleanConfig = config.key === 'FREE_MINER_CAN_INVITE' || config.key === 'BUYBACK_ENABLED' || config.key === 'BUYBACK_MAKER_FEE_SUBSIDY_ENABLED'
   const isNumericValue = /^\d+$/.test(value.trim())
   const readableValue = isWeiConfig && isNumericValue ? formatAmount(value.trim(), { display: true }) : '-'
   const readableBp = isBpConfig && isNumericValue ? formatDividendBp(Number(value.trim())) : '-'
   const readableDays = isSecondsConfig && isNumericValue ? formatSecondsAsDays(value.trim()) : '-'
+  const readableTimestamp = isTimestampConfig && isNumericValue
+    ? new Date(Number(value.trim()) * 1000).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+    : '-'
   const nextValue = value.trim()
   const hasChanges = nextValue !== config.value.trim()
   const isValidValue = isBooleanConfig
@@ -92,14 +104,23 @@ export function ConfigModal({
               <label htmlFor="config-value">配置值</label>
               <input
                 id="config-value"
-                inputMode="numeric"
-                value={value}
-                onChange={(event) => setValue(event.target.value)}
-                placeholder="请输入非负整数"
+                type={isTimestampConfig ? 'datetime-local' : 'text'}
+                inputMode={isTimestampConfig ? undefined : 'numeric'}
+                value={isTimestampConfig ? formatShanghaiDateTimeInput(value) : value}
+                onChange={(event) => {
+                  if (!isTimestampConfig) {
+                    setValue(event.target.value)
+                    return
+                  }
+                  const nextValue = event.target.value
+                  setValue(nextValue ? String(Math.floor(new Date(`${nextValue}:00+08:00`).getTime() / 1000)) : '')
+                }}
+                placeholder={isTimestampConfig ? '请选择起始时间' : '请输入非负整数'}
               />
               {isWeiConfig ? <span className="field-hint">对应数量：{readableValue}</span> : null}
               {isBpConfig ? <span className="field-hint">对应比例：{readableBp}</span> : null}
               {isSecondsConfig ? <span className="field-hint">对应天数：{readableDays}</span> : null}
+              {isTimestampConfig ? <span className="field-hint">北京时间：{readableTimestamp}</span> : null}
               {isBooleanConfig ? <span className="field-hint">1 表示开启，0 表示关闭。</span> : null}
             </div>
             <div className="field compact config-desc-field">
