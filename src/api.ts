@@ -212,6 +212,16 @@ export type CreateMinerPayload = {
 
 export type UpdateMinerPayload = Partial<Omit<CreateMinerPayload, 'id'>>
 
+export type RewardDistributionResult = {
+  rewardCalculatedAt: number
+  extendedMinerCount: number
+  extendedFreeMinerCount: number
+  startedAt: number
+  completedAt: number
+  durationMs: number
+  attempts: number
+}
+
 export type DividendRuleCategory = 'vip' | 'node'
 export type DividendRuleToken = 'SPACE' | 'USDT'
 
@@ -924,6 +934,13 @@ export async function getTeamMarketTradeStats(payload: { accounts: string[]; fro
 
 export async function getAdminMiners(token: string) {
   return apiRequest<AdminMiner[]>(`${ADMIN_API_PREFIX}/miners`, { token })
+}
+
+export async function distributeMinerRewards(token: string) {
+  return apiRequest<RewardDistributionResult>(`${ADMIN_API_PREFIX}/miners/distribute-rewards`, {
+    token,
+    method: 'POST',
+  })
 }
 
 export async function createAdminMiner(token: string, payload: CreateMinerPayload) {
