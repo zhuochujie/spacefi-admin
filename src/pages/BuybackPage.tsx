@@ -184,6 +184,7 @@ export default function BuybackPage() {
           <div className="summary-card overview-card"><span>待销毁 SPACE</span><strong>{formatAmount(overview?.pendingBurnSpace, { display: true })}</strong><small>已确认销毁：{formatAmount(overview?.totalBurnedSpace, { display: true })}</small></div>
           <div className="summary-card overview-card"><span>待划转 1/6 USDT</span><strong>{formatAmount(overview?.pendingFeeUsdt, { display: true })}</strong><small>做市商支付产生的待分配计数</small></div>
           <div className="summary-card overview-card"><span>今日回购额度</span><strong>{formatAmount(overview?.globalRemainingSellSpace, { display: true })}</strong><small>每日上限：{formatAmount(overview?.dailyGlobalSellLimit, { display: true })}</small></div>
+          <div className="summary-card overview-card"><span>价格周期累计回购</span><strong>{formatAmount(overview?.sellPriceCycleSpace, { display: true })}</strong><small>恢复时间：{formatTime(overview?.sellPriceCycleEndAt)}</small></div>
           <div className="summary-card overview-card"><span>待处理签名</span><strong>{overview?.pendingSignatureCount ?? 0}</strong><small>累计成交：{overview?.tradeCount ?? 0} 笔</small></div>
         </section>
       </div>

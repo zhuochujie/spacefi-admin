@@ -319,6 +319,9 @@ export type BuybackAdminOverview = {
   dailyMakerBuySpace: string
   dailyGlobalSellLimit: string
   globalRemainingSellSpace: string
+  sellPriceCycleSpace: string
+  sellPriceCycleStartAt: number
+  sellPriceCycleEndAt: number
   businessDate: string
   updatedAt: number
   sellPrice: string
