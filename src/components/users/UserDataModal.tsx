@@ -20,6 +20,8 @@ const balanceLogTypeOptions = [
   { value: 'system_reward', label: '系统奖励' },
   { value: 'admin_transfer_out', label: '后台转出' },
   { value: 'admin_transfer_in', label: '后台转入' },
+  { value: 'donation', label: 'SPACE 捐赠' },
+  { value: 'donation_reward', label: '捐赠回馈' },
 ]
 
 function formatBalanceLogType(type: string) {

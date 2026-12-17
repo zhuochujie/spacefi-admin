@@ -15,12 +15,14 @@ import { AUTH_EXPIRED_EVENT, clearStoredToken, getStoredToken, storeToken } from
 import './App.css'
 
 const BuybackPage = lazy(() => import('./pages/BuybackPage'))
+const DonationPage = lazy(() => import('./pages/DonationPage'))
 
 function App() {
   const queryClient = useQueryClient()
   const initialToken = useMemo(() => getStoredToken(), [])
   const [token, setToken] = useState(initialToken)
   const buybackPage = <Suspense fallback={<div className="panel">回购数据加载中...</div>}><BuybackPage /></Suspense>
+  const donationPage = <Suspense fallback={<div className="panel">捐赠数据加载中...</div>}><DonationPage /></Suspense>
 
   function handleLogin(nextToken: string) {
     storeToken(nextToken)
@@ -104,6 +106,7 @@ function App() {
       >
         <Route index element={buybackPage} />
       </Route>
+      <Route path="/donation" element={token ? <AdminLayout token={token} onLogout={handleLogout} /> : <Navigate to="/login" replace />}><Route index element={donationPage} /></Route>
       <Route
         path="/admin"
         element={token ? <AdminLayout token={token} onLogout={handleLogout} /> : <Navigate to="/login" replace />}
@@ -118,6 +121,7 @@ function App() {
         <Route path="maintenance" element={<MaintenancePage />} />
         <Route path="market" element={<MarketPage />} />
         <Route path="buyback" element={buybackPage} />
+        <Route path="donation" element={donationPage} />
       </Route>
       <Route
         path="*"

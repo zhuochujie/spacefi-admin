@@ -222,6 +222,12 @@ export type RewardDistributionResult = {
   attempts: number
 }
 
+export type DonationAdminOverview = {
+  round: { id: number; roundNo: string; status: string; scheduledAt: number; ticketCount: number; participantCount: number; totalSpaceAmount: string; minTicketCount: number; minParticipantCount: number }
+  state: { pendingBurnSpace: string; totalProcessedBurnSpace: string }
+  config: { enabled: boolean; ticketPrice: string; minTicketCount: number; minParticipantCount: number; intervalSeconds: number; rewardBp: number; contributionPerSpace: string; marketMakerContributionPrice: string }
+}
+
 export type DividendRuleCategory = 'vip' | 'node'
 export type DividendRuleToken = 'SPACE' | 'USDT'
 
@@ -944,6 +950,14 @@ export async function distributeMinerRewards(token: string) {
     token,
     method: 'POST',
   })
+}
+
+export function getDonationAdminOverview(token: string) {
+  return apiRequest<DonationAdminOverview>(`${ADMIN_API_PREFIX}/donation/overview`, { token })
+}
+
+export function settleDonationRound(token: string) {
+  return apiRequest(`${ADMIN_API_PREFIX}/donation/settle`, { token, method: 'POST' })
 }
 
 export async function createAdminMiner(token: string, payload: CreateMinerPayload) {
