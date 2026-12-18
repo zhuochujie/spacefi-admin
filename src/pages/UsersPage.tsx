@@ -6,6 +6,7 @@ import {
   addUserSystemReward,
   batchAccelerateAccountMiners,
   deleteUser,
+  setUserFrozen,
   getTeamMarketTradeStats,
   getUserTeamAddresses,
   transferUserBalance,
@@ -141,6 +142,11 @@ export function UsersPage() {
       await usersQuery.refetch()
       setEditUser(null)
     },
+  })
+
+  const freeze = useMutation({
+    mutationFn: (user: UserRecord) => setUserFrozen(token, user.id, !user.isFrozen),
+    onSuccess: () => usersQuery.refetch(),
   })
 
   const marketMakerWhitelistMutation = useMutation({
@@ -315,6 +321,7 @@ export function UsersPage() {
         <h1>用户管理</h1>
       </header>
 
+      {freeze.error && <div className="alert error">{freeze.error.message}</div>}
       {marketMakerWhitelistMutation.error && (
         <div className="alert error">{marketMakerWhitelistMutation.error.message}</div>
       )}
@@ -373,6 +380,10 @@ export function UsersPage() {
           showMarketOrders={isAdminUser}
           showTeam={isAdminUser}
           showDelete={isAdminUser}
+          freezeBusy={freeze.isPending}
+          onFreeze={isAdminUser ? (user) => {
+            if (window.confirm(`确认${user.isFrozen ? '解冻' : '冻结'}账户 ${user.address}？`)) freeze.mutate(user)
+          } : undefined}
           showMarketMakerWhitelist={isAdminUser}
           marketMakerWhitelistBusyId={
             marketMakerWhitelistMutation.isPending

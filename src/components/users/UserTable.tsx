@@ -16,6 +16,8 @@ type UserTableProps = {
   showMarketOrders: boolean
   showTeam: boolean
   showDelete: boolean
+  freezeBusy: boolean
+  onFreeze?: (user: UserRecord) => void
   showMarketMakerWhitelist: boolean
   marketMakerWhitelistBusyId?: number
   onPageChange: (page: number) => void
@@ -44,6 +46,8 @@ export function UserTable({
   showMarketOrders,
   showTeam,
   showDelete,
+  freezeBusy,
+  onFreeze,
   showMarketMakerWhitelist,
   marketMakerWhitelistBusyId,
   onPageChange,
@@ -74,6 +78,7 @@ export function UserTable({
             <tr>
               <SortableTh field="id" label="ID" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <th>地址</th>
+              <th>账户状态</th>
               <th>推荐码</th>
               <SortableTh field="vipLevel" label="VIP等级" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <SortableTh
@@ -117,6 +122,7 @@ export function UserTable({
               <tr key={user.id}>
                 <td>{user.id}</td>
                 <td>{user.address}</td>
+                <td>{user.isFrozen ? '已冻结' : '正常'}</td>
                 <td>{user.refCode || '-'}</td>
                 <td>{user.vipLevel}</td>
                 <td>{user.manualVipLevel}</td>
@@ -130,6 +136,9 @@ export function UserTable({
                 <td>{formatTime(user.createdAt)}</td>
                 <td>
                   <div className="table-actions">
+                    {onFreeze && <button type="button" className="secondary small" disabled={freezeBusy} onClick={() => onFreeze(user)}>
+                      {user.isFrozen ? '解冻' : '冻结'}
+                    </button>}
                     <button type="button" className="secondary small" onClick={() => onOpenEditLevels(user)}>
                       修改等级
                     </button>

@@ -18,6 +18,7 @@ export type UserRecord = {
   usdtBalance: string
   nodeLevel: number
   isMarketMaker: boolean
+  isFrozen: boolean
   createdAt: number
   teamCount?: number
   teamPerformance?: string
@@ -985,6 +986,12 @@ export async function updateUserLevels(
     token,
     method: 'PATCH',
     body: payload,
+  })
+}
+
+export function setUserFrozen(token: string, id: number, isFrozen: boolean) {
+  return apiRequest<{ id: number; isFrozen: boolean }>(`${ADMIN_API_PREFIX}/users/${id}/frozen`, {
+    token, method: 'PUT', body: { isFrozen },
   })
 }
 
