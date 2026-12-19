@@ -223,9 +223,11 @@ export type RewardDistributionResult = {
   attempts: number
 }
 
+type DonationRoundSummary = { id: number; roundNo: string; status: string; scheduledAt: number; ticketCount: number; participantCount: number; totalSpaceAmount: string; minTicketCount: number; minParticipantCount: number; ticketPrice: string; rewardPoolAmount: string }
 export type DonationAdminOverview = {
-  round: { id: number; roundNo: string; status: string; scheduledAt: number; ticketCount: number; participantCount: number; totalSpaceAmount: string; minTicketCount: number; minParticipantCount: number }
-  state: { pendingBurnSpace: string; totalProcessedBurnSpace: string }
+  round: (DonationRoundSummary & { intervalSeconds: number; rewardBp: number }) | null
+  totals: { donated: string; paid: string }
+  state: { pendingBurnSpace: string; totalProcessedBurnSpace: string } | null
   config: { enabled: boolean; ticketPrice: string; minTicketCount: number; minParticipantCount: number; intervalSeconds: number; rewardBp: number; contributionPerSpace: string; marketMakerContributionPrice: string }
 }
 
@@ -958,7 +960,24 @@ export function getDonationAdminOverview(token: string) {
 }
 
 export function settleDonationRound(token: string) {
-  return apiRequest(`${ADMIN_API_PREFIX}/donation/settle`, { token, method: 'POST' })
+  return apiRequest<{status: string; round: DonationRoundSummary}>(`${ADMIN_API_PREFIX}/donation/settle`, { token, method: 'POST' })
+}
+
+export function getDonationRounds(token: string, page: number, roundNo: string, address: string) {
+  const query = new URLSearchParams({page: String(page), pageSize: '20'})
+  if (roundNo) query.set('roundNo', roundNo)
+  if (address) query.set('address', address)
+  return apiRequest<{list: (DonationRoundSummary & {settledAt: number | null; selectedAddress: string | null; rewardAmount: string; burnAmount: string})[]; total: number}>(`${ADMIN_API_PREFIX}/donation/rounds?${query}`, { token })
+}
+
+export function getDonationRoundAudit(token: string, id: number) {
+  return apiRequest<{roundNo: string; status: string; totalSpaceAmount: string; rewardPoolAmount: string; rewardAmount: string; burnAmount: string; startAt: number; scheduledAt: number; settledAt: number | null; ticketCount: number; participantCount: number; minTicketCount: number; minParticipantCount: number; intervalSeconds: number; rewardBp: number; ticketPrice: string; address: string | null; ticketNumber: string | null; randomValue: string | null; position: number | null; tickets: number; people: number; held: number; sharePct: string | null; countsMatch: boolean; ticketMatches: boolean; indexMatches: boolean | null}>(`${ADMIN_API_PREFIX}/donation/rounds/${id}`, { token })
+}
+
+export function getDonationRoundParticipants(token: string, id: number, page: number) {
+  return apiRequest<{list: {accountId: number; address: string; ticketCount: number; donated: string; isWinner: boolean}[]; total: number}>(
+    `${ADMIN_API_PREFIX}/donation/rounds/${id}/participants?page=${page}&pageSize=20`, {token},
+  )
 }
 
 export async function createAdminMiner(token: string, payload: CreateMinerPayload) {
