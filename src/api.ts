@@ -563,6 +563,12 @@ export type BalanceLogItem = {
   createdAt: number
 }
 
+export function getUserContributionLogs(token: string, accountId: number, page: number, pageSize = 20) {
+  return apiRequest<{ list: Omit<BalanceLogItem, 'token'>[]; total: number }>(
+    `${ADMIN_API_PREFIX}/users/${accountId}/contribution-logs?page=${page}&pageSize=${pageSize}`, { token },
+  )
+}
+
 export type MinerItem = {
   id: number
   minerId: string

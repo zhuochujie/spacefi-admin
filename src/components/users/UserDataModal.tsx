@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { parseUnits } from 'viem'
 import copy from 'copy-to-clipboard'
+import { useQuery } from '@tanstack/react-query'
+import { getUserContributionLogs } from '../../api'
+import { useAdminOutlet } from '../../hooks/useAdminOutlet'
 import type { AccountMarketTrade, BalanceLogItem, MarketOrder, MinerItem, TeamMarketTradeStats, UserRecord } from '../../api'
 import { LoadingOverlay } from '../common/LoadingOverlay'
 import { Pagination } from '../common/Pagination'
@@ -22,10 +25,20 @@ const balanceLogTypeOptions = [
   { value: 'admin_transfer_in', label: '后台转入' },
   { value: 'donation', label: 'SPACE 捐赠' },
   { value: 'donation_reward', label: '捐赠回馈' },
+  { value: 'donation_refund', label: '捐献退款' },
+  { value: 'donation_reward_reversal', label: '捐献回馈冲正' },
 ]
 
+const contributionTitles: Record<string, string> = {
+  donation_ticket_purchase: '捐献获得贡献值',
+  market_maker_qualification_purchase: '做市商资格兑换',
+  admin_adjustment: '后台调整贡献值',
+  donation_contribution_reversal: '捐献贡献值冲正',
+  qualification_refund: '做市商资格兑换退款',
+}
+
 function formatBalanceLogType(type: string) {
-  return balanceLogTypeOptions.find((option) => option.value === type)?.label ?? type
+  return balanceLogTypeOptions.find((option) => option.value === type)?.label ?? contributionTitles[type] ?? type
 }
 
 type UserDataModalProps = {
@@ -95,6 +108,8 @@ export function UserDataModal({
 }: UserDataModalProps) {
   const [accelerateMiner, setAccelerateMiner] = useState<MinerItem | null>(null)
   const [accelerateAmount, setAccelerateAmount] = useState('')
+  const [logTab, setLogTab] = useState<'balance' | 'contribution'>('balance')
+  useEffect(() => { setLogTab('balance') }, [open, mode, user?.id])
   const [accelerateFormError, setAccelerateFormError] = useState('')
   const [toastMessage, setToastMessage] = useState('')
   const [marketStatsFrom, setMarketStatsFrom] = useState('')
@@ -209,6 +224,12 @@ export function UserDataModal({
         </header>
 
         {mode === 'balance-logs' ? (
+          <>
+          <div className="table-actions">
+            <button type="button" className={logTab === 'balance' ? 'primary' : 'secondary'} onClick={() => setLogTab('balance')}>资金记录</button>
+            <button type="button" className={logTab === 'contribution' ? 'primary' : 'secondary'} onClick={() => setLogTab('contribution')}>贡献值记录</button>
+          </div>
+          {logTab === 'contribution' ? <ContributionLogList key={user.id} accountId={user.id} /> : (
           <section className={busy ? 'detail-section loading-scope is-loading' : 'detail-section loading-scope'}>
             <LoadingOverlay loading={busy} />
             <div className="detail-filters">
@@ -247,6 +268,8 @@ export function UserDataModal({
               onPageChange={onPageChange}
             />
           </section>
+          )}
+          </>
         ) : mode === 'miners' ? (
           <section className={busy ? 'detail-section loading-scope is-loading' : 'detail-section loading-scope'}>
             <LoadingOverlay loading={busy} />
@@ -600,6 +623,23 @@ function BalanceLogTable({
       </table>
     </div>
   )
+}
+
+function ContributionLogList({ accountId }: { accountId: number }) {
+  const { token } = useAdminOutlet()
+  const [page, setPage] = useState(1)
+  const query = useQuery({
+    queryKey: ['admin', 'contribution-logs', accountId, page],
+    queryFn: () => getUserContributionLogs(token, accountId, page),
+  })
+  return <section className="detail-section">
+    {query.isFetching && <p role="status">加载中…</p>}
+    {query.error && <p className="status error">{query.error.message}</p>}
+    {query.data && <>
+      <BalanceLogTable logs={query.data.list.map(row => ({ ...row, token: '贡献值' }))} busy={query.isFetching} searched />
+      <Pagination page={page} totalPages={Math.ceil(query.data.total / 20)} busy={query.isFetching} variant="modal" onPageChange={setPage} />
+    </>}
+  </section>
 }
 
 function MinerList({
