@@ -25,16 +25,19 @@ const balanceLogTypeOptions = [
   { value: 'admin_transfer_in', label: '后台转入' },
   { value: 'donation', label: 'SPACE 捐赠' },
   { value: 'donation_reward', label: '捐赠回馈' },
-  { value: 'donation_refund', label: '捐献退款' },
-  { value: 'donation_reward_reversal', label: '捐献回馈冲正' },
+  { value: 'donation_refund', label: '捐献回滚' },
+  { value: 'donation_reward_reversal', label: '回馈回滚' },
 ]
 
 const contributionTitles: Record<string, string> = {
   donation_ticket_purchase: '捐献获得贡献值',
+  game_reward: '生态游戏获得贡献值',
   market_maker_qualification_purchase: '做市商资格兑换',
   admin_adjustment: '后台调整贡献值',
   donation_contribution_reversal: '捐献贡献值冲正',
   qualification_refund: '做市商资格兑换退款',
+  contribution_transfer_out: '贡献值转出',
+  contribution_transfer_in: '贡献值转入',
 }
 
 function formatBalanceLogType(type: string) {
@@ -611,7 +614,7 @@ function BalanceLogTable({
           {logs.map((item) => (
             <tr key={item.id}>
               <td>{item.id}</td>
-              <td>{formatBalanceLogType(item.type)}</td>
+              <td>{formatBalanceLogType(item.type)}{item.counterpartyAddress && <div title={item.counterpartyAddress}>{shortAddress(item.counterpartyAddress)}</div>}</td>
               <td>{item.token}</td>
               <td>{formatAmount(item.amount, { display: true })}</td>
               <td>{formatAmount(item.balanceBefore, { display: true })}</td>

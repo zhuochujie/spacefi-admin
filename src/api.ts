@@ -561,6 +561,7 @@ export type BalanceLogItem = {
   balanceBefore: string
   balanceAfter: string
   createdAt: number
+  counterpartyAddress?: string | null
 }
 
 export function getUserContributionLogs(token: string, accountId: number, page: number, pageSize = 20) {
