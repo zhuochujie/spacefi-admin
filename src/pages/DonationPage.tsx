@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import copy from 'copy-to-clipboard'
 import {
   getDonationAdminOverview,
+  getContributionBurnState,
   getDonationRounds,
   getDonationRoundAudit,
   getDonationRoundParticipants,
@@ -203,8 +204,15 @@ export default function DonationPage() {
       return () => clearTimeout(timer)
     }
   }, [message])
-  const refresh = () =>
-    client.invalidateQueries({ queryKey: ['admin', 'donation'] })
+  const refresh = () => Promise.all([
+    client.invalidateQueries({ queryKey: ['admin', 'donation'] }),
+    client.invalidateQueries({ queryKey: ['admin', 'ecosystem'] }),
+  ])
+  const burnState = useQuery({
+    queryKey: ['admin', 'ecosystem', 'burn-state'],
+    queryFn: () => getContributionBurnState(token),
+    enabled,
+  })
   const overview = useQuery({
     queryKey: ['admin', 'donation', 'overview'],
     queryFn: () => getDonationAdminOverview(token),
@@ -233,14 +241,14 @@ export default function DonationPage() {
     <div className="page-stack">
       <header className="page-titlebar">
         <div className="page-header">
-          <p className="eyebrow">Donation Ecosystem</p>
-          <h1>SPACE 捐献管理</h1>
+          <p className="eyebrow">Ecosystem Management</p>
+          <h1>生态管理</h1>
         </div>
         <div className="table-actions">
           <button
             className="secondary"
             onClick={() => void refresh()}
-            disabled={overview.isFetching || rounds.isFetching}
+            disabled={overview.isFetching || rounds.isFetching || burnState.isFetching}
           >
             刷新数据
           </button>
@@ -253,6 +261,15 @@ export default function DonationPage() {
           </button>
         </div>
       </header>
+      <section className="panel">
+        <div className="panel-head"><h2>贡献值销毁</h2><span>{burnState.isFetching ? '加载中…' : '全网统计'}</span></div>
+        {burnState.error && <p className="status error">{burnState.error.message}</p>}
+        {fields([
+          ['全网待销毁贡献值', burnState.data ? formatAmount(burnState.data.pendingBurnContribution, { fractionDigits: 18 }) : '—'],
+          ['最后变更时间（北京时间）', time(burnState.data?.updatedAt)],
+        ])}
+        <small>待销毁数量为已消耗的贡献值，尚未进行链上销毁。</small>
+      </section>
       {overview.error && (
         <p className="status error">{overview.error.message}</p>
       )}
@@ -271,7 +288,7 @@ export default function DonationPage() {
       )}
       <section className="panel">
         <div className="panel-head">
-          <h2>当前轮次 {r?.roundNo}</h2>
+          <h2>捐献当前轮次 {r?.roundNo}</h2>
           <span>
             {overview.isFetching
               ? '加载中…'

@@ -117,7 +117,7 @@ export function AdminLayout({ token, onLogout }: AdminLayoutProps) {
               >
                 回购管理
               </NavLink>
-              <NavLink to="/donation" className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')} onClick={closeNav}>捐赠生态</NavLink>
+              <NavLink to="/donation" className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')} onClick={closeNav}>生态管理</NavLink>
             </>
           ) : null}
         </nav>

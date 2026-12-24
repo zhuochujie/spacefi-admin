@@ -37,13 +37,15 @@ export function ConfigModal({
       .slice(0, 16)
   }
 
-  const isWeiConfig = config.key.endsWith('WEI')
+  const isWeiConfig = config.key.endsWith('WEI') || config.key === 'CONTRIBUTION_ACCELERATION_RATIO'
   const isBpConfig = config.key.endsWith('BP')
   const isSecondsConfig = config.key.endsWith('SECONDS')
   const isTimestampConfig = config.key === 'BUYBACK_PUBLIC_MAKER_TRADES_START_AT'
   const isBooleanConfig = config.key === 'FREE_MINER_CAN_INVITE' || config.key === 'BUYBACK_ENABLED' || config.key === 'BUYBACK_MAKER_FEE_SUBSIDY_ENABLED'
   const isNumericValue = /^\d+$/.test(value.trim())
-  const readableValue = isWeiConfig && isNumericValue ? formatAmount(value.trim(), { display: true }) : '-'
+  const readableValue = isWeiConfig && isNumericValue
+    ? formatAmount(value.trim(), config.key === 'CONTRIBUTION_ACCELERATION_RATIO' ? { fractionDigits: 18 } : { display: true })
+    : '-'
   const readableBp = isBpConfig && isNumericValue ? formatDividendBp(Number(value.trim())) : '-'
   const readableDays = isSecondsConfig && isNumericValue ? formatSecondsAsDays(value.trim()) : '-'
   const readableTimestamp = isTimestampConfig && isNumericValue

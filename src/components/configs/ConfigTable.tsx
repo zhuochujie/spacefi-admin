@@ -28,9 +28,9 @@ export function ConfigTable({ configs, busy, onEdit }: ConfigTableProps) {
       return `${formatSecondsAsDays(config.value)} (${config.value})`
     }
 
-    if (!config.key.endsWith('WEI')) return config.value
+    if (!config.key.endsWith('WEI') && config.key !== 'CONTRIBUTION_ACCELERATION_RATIO') return config.value
 
-    const readableValue = formatAmount(config.value, { display: true })
+    const readableValue = formatAmount(config.value, config.key === 'CONTRIBUTION_ACCELERATION_RATIO' ? { fractionDigits: 18 } : { display: true })
     return `${readableValue} (${config.value})`
   }
 

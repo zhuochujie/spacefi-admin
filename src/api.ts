@@ -16,6 +16,8 @@ export type UserRecord = {
   manualVipLevel: number
   balance: string
   usdtBalance: string
+  contributionBalance?: string
+  contributionBurnBalance?: string
   nodeLevel: number
   isMarketMaker: boolean
   isFrozen: boolean
@@ -567,6 +569,23 @@ export type BalanceLogItem = {
 export function getUserContributionLogs(token: string, accountId: number, page: number, pageSize = 20) {
   return apiRequest<{ list: Omit<BalanceLogItem, 'token'>[]; total: number }>(
     `${ADMIN_API_PREFIX}/users/${accountId}/contribution-logs?page=${page}&pageSize=${pageSize}`, { token },
+  )
+}
+
+export type ContributionBurnLogItem = Omit<BalanceLogItem, 'token' | 'counterpartyAddress'> & {
+  type: 'transfer_in' | 'burn'
+  acceleratedSpace: string
+}
+
+export function getUserContributionBurnLogs(token: string, accountId: number, page: number, pageSize = 20) {
+  return apiRequest<{ contributionBurnBalance: string; list: ContributionBurnLogItem[]; total: number }>(
+    `${ADMIN_API_PREFIX}/users/${accountId}/contribution-burn-logs?page=${page}&pageSize=${pageSize}`, { token },
+  )
+}
+
+export function getContributionBurnState(token: string) {
+  return apiRequest<{ pendingBurnContribution: string; updatedAt: number }>(
+    `${ADMIN_API_PREFIX}/ecosystem/burn-state`, { token },
   )
 }
 

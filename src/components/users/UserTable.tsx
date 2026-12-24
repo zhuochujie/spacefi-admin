@@ -99,6 +99,8 @@ export function UserTable({
               <th>做市白名单</th>
               <SortableTh field="balance" label="SPACE" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <SortableTh field="usdtBalance" label="USDT" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
+              <th>可用贡献值余额</th>
+              <th>燃烧池余额</th>
               <SortableTh field="teamCount" label="团队人数" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <SortableTh
                 field="teamPerformance"
@@ -131,6 +133,10 @@ export function UserTable({
                 <td>{user.marketMakerWhitelisted ? '是' : '否'}</td>
                 <td>{formatAmount(user.balance, { display: true })}</td>
                 <td>{formatAmount(user.usdtBalance, { display: true })}</td>
+                <td title={user.contributionBalance == null ? undefined : formatAmount(user.contributionBalance, { fractionDigits: 18 })}>
+                  {user.contributionBalance == null ? '—' : formatAmount(user.contributionBalance, { display: true })}
+                </td>
+                <td title={user.contributionBurnBalance == null ? undefined : formatAmount(user.contributionBurnBalance, { fractionDigits: 18 })}>{user.contributionBurnBalance == null ? '—' : formatAmount(user.contributionBurnBalance, { display: true })}</td>
                 <td>{user.teamCount ?? 0}</td>
                 <td>{formatAmount(user.teamPerformance ?? '0', { display: true })}</td>
                 <td>{formatTime(user.createdAt)}</td>

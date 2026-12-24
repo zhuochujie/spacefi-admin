@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { parseUnits } from 'viem'
 import copy from 'copy-to-clipboard'
 import { useQuery } from '@tanstack/react-query'
-import { getUserContributionLogs } from '../../api'
+import { getUserContributionLogs, getUserContributionBurnLogs } from '../../api'
 import { useAdminOutlet } from '../../hooks/useAdminOutlet'
 import type { AccountMarketTrade, BalanceLogItem, MarketOrder, MinerItem, TeamMarketTradeStats, UserRecord } from '../../api'
 import { LoadingOverlay } from '../common/LoadingOverlay'
@@ -37,6 +37,7 @@ const contributionTitles: Record<string, string> = {
   donation_contribution_reversal: '捐献贡献值冲正',
   qualification_refund: '做市商资格兑换退款',
   contribution_transfer_out: '贡献值转出',
+  contribution_burn_pool_transfer: '划转至燃烧池',
   contribution_transfer_in: '贡献值转入',
 }
 
@@ -111,7 +112,7 @@ export function UserDataModal({
 }: UserDataModalProps) {
   const [accelerateMiner, setAccelerateMiner] = useState<MinerItem | null>(null)
   const [accelerateAmount, setAccelerateAmount] = useState('')
-  const [logTab, setLogTab] = useState<'balance' | 'contribution'>('balance')
+  const [logTab, setLogTab] = useState<'balance' | 'contribution' | 'burn-pool'>('balance')
   useEffect(() => { setLogTab('balance') }, [open, mode, user?.id])
   const [accelerateFormError, setAccelerateFormError] = useState('')
   const [toastMessage, setToastMessage] = useState('')
@@ -231,8 +232,9 @@ export function UserDataModal({
           <div className="table-actions">
             <button type="button" className={logTab === 'balance' ? 'primary' : 'secondary'} onClick={() => setLogTab('balance')}>资金记录</button>
             <button type="button" className={logTab === 'contribution' ? 'primary' : 'secondary'} onClick={() => setLogTab('contribution')}>贡献值记录</button>
+            <button type="button" className={logTab === 'burn-pool' ? 'primary' : 'secondary'} onClick={() => setLogTab('burn-pool')}>燃烧池记录</button>
           </div>
-          {logTab === 'contribution' ? <ContributionLogList key={user.id} accountId={user.id} /> : (
+          {logTab === 'contribution' ? <ContributionLogList key={user.id} accountId={user.id} /> : logTab === 'burn-pool' ? <BurnPoolLogList key={user.id} accountId={user.id} /> : (
           <section className={busy ? 'detail-section loading-scope is-loading' : 'detail-section loading-scope'}>
             <LoadingOverlay loading={busy} />
             <div className="detail-filters">
@@ -641,6 +643,42 @@ function ContributionLogList({ accountId }: { accountId: number }) {
     {query.data && <>
       <BalanceLogTable logs={query.data.list.map(row => ({ ...row, token: '贡献值' }))} busy={query.isFetching} searched />
       <Pagination page={page} totalPages={Math.ceil(query.data.total / 20)} busy={query.isFetching} variant="modal" onPageChange={setPage} />
+    </>}
+  </section>
+}
+
+function BurnPoolLogList({ accountId }: { accountId: number }) {
+  const { token } = useAdminOutlet()
+  const [page, setPage] = useState(1)
+  const query = useQuery({
+    queryKey: ['admin', 'contribution-burn-logs', accountId, page],
+    queryFn: () => getUserContributionBurnLogs(token, accountId, page),
+  })
+  const data = query.data
+  const value = (amount: string) => formatAmount(amount, { fractionDigits: 18 })
+  return <section className="detail-section">
+    <div className="panel-head">
+      <h3>燃烧池余额：{data ? value(data.contributionBurnBalance) : '—'} 贡献值</h3>
+      <button type="button" className="secondary small" disabled={query.isFetching} onClick={() => void query.refetch()}>刷新</button>
+    </div>
+    {query.isFetching && <p role="status">加载中…</p>}
+    {query.error && <p className="status error">{query.error.message}</p>}
+    {data && <>
+      <div className="table-wrap detail-table">
+        <table>
+          <thead><tr><th>ID</th><th>类型</th><th>贡献值变动</th><th>变动前</th><th>变动后</th><th>加速 SPACE</th><th>时间</th></tr></thead>
+          <tbody>
+            {data.list.map(row => <tr key={row.id}>
+              <td>{row.id}</td><td>{row.type === 'transfer_in' ? '划转入池' : row.type === 'burn' ? '加速消耗（待销毁）' : row.type}</td>
+              <td>{row.type === 'transfer_in' ? '+' : ''}{value(row.amount)}</td>
+              <td>{value(row.balanceBefore)}</td><td>{value(row.balanceAfter)}</td>
+              <td>{row.type === 'burn' ? value(row.acceleratedSpace) : '—'}</td><td>{formatTime(row.createdAt)}</td>
+            </tr>)}
+            {!data.list.length && <tr><td colSpan={7}>暂无燃烧池记录</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <Pagination page={page} totalPages={Math.ceil(data.total / 20)} busy={query.isFetching} variant="modal" onPageChange={setPage} />
     </>}
   </section>
 }
