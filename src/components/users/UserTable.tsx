@@ -77,9 +77,9 @@ export function UserTable({
           <thead>
             <tr>
               <SortableTh field="id" label="ID" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
-              <th>地址</th>
-              <th>账户状态</th>
-              <th>推荐码</th>
+              <SortableTh field="address" label="地址" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
+              <SortableTh field="isFrozen" label="账户状态" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
+              <SortableTh field="refCode" label="推荐码" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <SortableTh field="vipLevel" label="VIP等级" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <SortableTh
                 field="manualVipLevel"
@@ -96,11 +96,11 @@ export function UserTable({
                 sortOrder={sortOrder}
                 onSortChange={onSortChange}
               />
-              <th>做市白名单</th>
+              <SortableTh field="marketMakerWhitelisted" label="做市白名单" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <SortableTh field="balance" label="SPACE" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <SortableTh field="usdtBalance" label="USDT" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
-              <th>可用贡献值余额</th>
-              <th>燃烧池余额</th>
+              <SortableTh field="contributionBalance" label="可用贡献值余额" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
+              <SortableTh field="contributionBurnBalance" label="燃烧池余额" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <SortableTh field="teamCount" label="团队人数" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <SortableTh
                 field="teamPerformance"
@@ -234,7 +234,7 @@ function SortableTh({
   const nextOrder = active && sortOrder === 'DESC' ? 'ASC' : 'DESC'
 
   return (
-    <th>
+    <th aria-sort={active ? (sortOrder === 'ASC' ? 'ascending' : 'descending') : undefined}>
       <button
         type="button"
         className={active ? 'th-sort active' : 'th-sort'}
@@ -253,13 +253,19 @@ function SortableTh({
 function formatSortName(sortBy: string) {
   const names: Record<string, string> = {
     id: '用户ID',
+    address: '地址',
+    refCode: '推荐码',
     createdAt: '创建时间',
     balance: 'SPACE',
     usdtBalance: 'USDT',
+    contributionBalance: '可用贡献值余额',
+    contributionBurnBalance: '燃烧池余额',
     vipLevel: 'VIP等级',
     manualVipLevel: '指定VIP等级',
     nodeLevel: '节点等级',
     isMarketMaker: '做市商',
+    marketMakerWhitelisted: '做市白名单',
+    isFrozen: '账户状态',
     teamCount: '团队人数',
     teamPerformance: '团队业绩',
   }
