@@ -34,7 +34,7 @@ const contributionTitles: Record<string, string> = {
   game_reward: '生态游戏获得贡献值',
   market_maker_qualification_purchase: '做市商资格兑换',
   admin_adjustment: '后台调整贡献值',
-  donation_contribution_reversal: '捐献贡献值冲正',
+  donation_contribution_reversal: '捐献贡献值回滚',
   qualification_refund: '做市商资格兑换退款',
   contribution_transfer_out: '贡献值转出',
   contribution_burn_pool_transfer: '划转至燃烧池',
